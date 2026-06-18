@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vertical Dryer — Correct Anchor Agitator Animation</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#07090f;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  min-height:100vh;
+  font-family:'Courier New', monospace;
+  overflow:hidden;
+}
+
+.header {
+  color:#4488cc;
+  font-size:11px;
+  letter-spacing:2px;
+  text-align:center;
+  margin-bottom:8px;
+  padding-top:10px;
+}
+.header b { color:#00bbff; font-size:13px; }
+
+.layout {
+  display:flex;
+  gap:14px;
+  align-items:flex-start;
+  padding:0 14px 10px;
+}
+
+/* ── VIEWS ── */
+.views {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.view-label {
+  font-size:9px;
+  color:#334466;
+  letter-spacing:2px;
+  text-align:center;
+  margin-bottom:3px;
+}
+
+canvas { border-radius:4px; display:block; }
+#cvFront { border:1.5px solid #1a3a60; }
+#cvTop   { border:1.5px solid #1a3a60; }
+
+/* ── SIDE PANEL ── */
+.panel {
+  width:210px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.stage-card {
+  background:#0a1520;
+  border:1.5px solid #152540;
+  border-radius:5px;
+  padding:8px 10px;
+  opacity:0.35;
+  transition:all 0.4s;
+}
+.stage-card.active {
+  opacity:1;
+  border-color:#0099ee;
+  background:#0d2040;
+  box-shadow:0 0 10px rgba(0,150,240,0.2);
+}
+.sc-num   { font-size:8px; color:#0099ee; letter-spacing:2px; margin-bottom:2px; }
+.sc-title { font-size:11px; font-weight:bold; color:#ddeeff; margin-bottom:4px; }
+.sc-bar   { height:3px; background:#0a1525; border-radius:2px; overflow:hidden; }
+.sc-fill  { height:100%; background:linear-gradient(90deg,#0055cc,#00ccff); width:0%; transition:width 0.15s; }
+
+.readouts {
+  background:#0a1520;
+  border:1.5px solid #152540;
+  border-radius:5px;
+  padding:9px 11px;
+}
+.rrow { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
+.rrow:last-child { margin-bottom:0; }
+.rl { font-size:8px; color:#336688; letter-spacing:1px; }
+.rv { font-size:17px; font-weight:bold; color:#00ccff; font-family:'Courier New'; }
+.rv.hot  { color:#ff6620; }
+.rv.done { color:#44ee88; }
+.rv.sm   { font-size:12px; }
+
+.progress-wrap {
+  background:#0a1520; border:1.5px solid #152540;
+  border-radius:5px; padding:7px 10px;
+}
+.pl { font-size:8px; color:#336688; letter-spacing:2px; margin-bottom:4px; }
+.pb { height:4px; background:#050a10; border-radius:2px; overflow:hidden; }
+.pf { height:100%; background:linear-gradient(90deg,#002288,#0055cc,#00aaff,#00ffaa); width:0%; }
+
+.controls { display:flex; gap:7px; justify-content:center; }
+.btn {
+  background:#0a1a30; border:1.5px solid #1a3a5a;
+  color:#6699bb; font-size:10px; font-family:'Courier New';
+  padding:5px 14px; border-radius:4px; cursor:pointer;
+  letter-spacing:1px; transition:all 0.2s;
+}
+.btn:hover,.btn.on { background:#112a4a; color:#fff; border-color:#0099ee; }
+
+/* TOP VIEW EXPLAINER */
+.top-note {
+  background:#0a1520; border:1px solid #152540;
+  border-radius:5px; padding:6px 10px;
+  font-size:8px; color:#4477aa; line-height:1.6;
+  text-align:center;
+}
+.top-note b { color:#00aaff; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  VERTICAL AGITATED DRYER · 2000L · SS 310S<br>
+  <b>ANCHOR AGITATOR — CORRECT ROTATION ANIMATION</b>
+</div>
+
+<div class="layout">
+
+  <!-- DUAL CANVAS -->
+  <div class="views">
+    <div>
+      <div class="view-label">◆ FRONT / SECTION VIEW</div>
+      <canvas id="cvFront" width="380" height="480"></canvas>
+    </div>
+    <div>
+      <div class="view-label">◆ TOP VIEW — AGITATOR SWEEP PATH</div>
+      <canvas id="cvTop" width="380" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div class="panel">
+
+    <div class="stage-card" id="s0">
+      <div class="sc-num">STAGE 01</div>
+      <div class="sc-title">⬇ WET CAKE FEED</div>
+      <div class="sc-bar"><div class="sc-fill" id="b0"></div></div>
+    </div>
+    <div class="stage-card" id="s1">
+      <div class="sc-num">STAGE 02</div>
+      <div class="sc-title">🔥 HEAT-UP RAMP</div>
+      <div class="sc-bar"><div class="sc-fill" id="b1"></div></div>
+    </div>
+    <div class="stage-card" id="s2">
+      <div class="sc-num">STAGE 03</div>
+      <div class="sc-title">💨 ACTIVE DRYING</div>
+      <div class="sc-bar"><div class="sc-fill" id="b2"></div></div>
+    </div>
+    <div class="stage-card" id="s3">
+      <div class="sc-num">STAGE 04</div>
+      <div class="sc-title">🌡 CALCINATION 500°C</div>
+      <div class="sc-bar"><div class="sc-fill" id="b3"></div></div>
+    </div>
+    <div class="stage-card" id="s4">
+      <div class="sc-num">STAGE 05</div>
+      <div class="sc-title">⬆ POWDER DISCHARGE</div>
+      <div class="sc-bar"><div class="sc-fill" id="b4"></div></div>
+    </div>
+
+    <div class="readouts">
+      <div class="rrow">
+        <span class="rl">TEMPERATURE</span>
+        <span class="rv hot" id="vTemp">25°C</span>
+      </div>
+      <div class="rrow">
+        <span class="rl">MOISTURE</span>
+        <span class="rv" id="vMoist">35.0%</span>
+      </div>
+      <div class="rrow">
+        <span class="rl">AGITATOR</span>
+        <span class="rv sm" id="vRpm">-- RPM</span>
+      </div>
+      <div class="rrow">
+        <span class="rl">MI HEATER</span>
+        <span class="rv sm" id="vHeat">OFF</span>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="pl">OVERALL PROGRESS</div>
+      <div class="pb"><div class="pf" id="pFill"></div></div>
+    </div>
+
+    <div class="top-note">
+      <b>HOW ANCHOR AGITATOR WORKS:</b><br>
+      Shaft rotates at centre ↻<br>
+      Arms sweep full circle horizontally<br>
+      PTFE scrapers wipe inner wall<br>
+      Product moves in circular path<br>
+      Always INSIDE vessel boundary
+    </div>
+
+    <div class="controls">
+      <button class="btn on" id="btnPlay" onclick="togglePlay()">▶ PLAY</button>
+      <button class="btn" onclick="restart()">↺ RESET</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CANVASES
+// ══════════════════════════════════════════════
+const CF = document.getElementById('cvFront');
+const xF = CF.getContext('2d');
+const FW = CF.width, FH = CF.height;
+
+const CT = document.getElementById('cvTop');
+const xT = CT.getContext('2d');
+const TW = CT.width, TH = CT.height;
+
+// ── FRONT VIEW GEOMETRY ──
+const VL = 80,  VR = 300;          // vessel left/right x
+const VT = 50,  VB = 390;          // vessel top/bottom y (tangent)
+const VCX = (VL+VR)/2;             // centre x = 190
+const VW = VR-VL;                  // = 220
+const INNER_L = VL+10, INNER_R = VR-10; // inner wall
+
+// ── TOP VIEW GEOMETRY ──
+const TCX = TW/2, TCY = TH/2;
+const TRADIUS = 68;                 // vessel inner radius in top view px
+const ARM_R   = TRADIUS - 6;       // anchor arm reaches to just inside wall
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let t = 0;
+let playing = false;
+let raf = null;
+let lastTs = null;
+const TOTAL = 20000; // 20 seconds
+
+let shaftAngle = 0;   // anchor rotation angle (radians) — increments smoothly
+
+// Particles
+let cakeParts  = [];
+let steamParts = [];
+let powParts   = [];
+
+// ══════════════════════════════════════════════
+//  STAGES
+// ══════════════════════════════════════════════
+const S = [
+  {s:0.00, e:0.18},
+  {s:0.18, e:0.38},
+  {s:0.38, e:0.62},
+  {s:0.62, e:0.82},
+  {s:0.82, e:1.00},
+];
+function stT(i){ return Math.max(0,Math.min(1,(t-S[i].s)/(S[i].e-S[i].s))); }
+function inS(i){ return t>=S[i].s && t<S[i].e; }
+function pastS(i){ return t>=S[i].e; }
+
+// ══════════════════════════════════════════════
+//  DYNAMIC VALUES
+// ══════════════════════════════════════════════
+function lerp(a,b,k){ return a+(b-a)*Math.max(0,Math.min(1,k)); }
+function eOut(k){ return 1-(1-k)*(1-k); }
+
+function getTemp(){
+  if(t<S[1].s) return 25;
+  if(t<S[2].s) return lerp(25,200,stT(1));
+  if(t<S[3].s) return lerp(200,350,stT(2));
+  if(t<S[4].s) return lerp(350,500,stT(3));
+  return lerp(500,480,stT(4));
+}
+function getMoist(){
+  if(t<S[1].s) return 35;
+  if(t<S[2].s) return lerp(35,30,stT(1));
+  if(t<S[3].s) return lerp(30,3,stT(2));
+  if(t<S[4].s) return lerp(3,0,stT(3));
+  return 0;
+}
+function getRpm(){
+  // Starts at stage 0 midway, ramps up
+  if(t<0.06) return 0;
+  if(t<0.15) return lerp(0,12,(t-0.06)/0.09);
+  return 15;
+}
+function getHeatKw(){
+  if(t<S[1].s) return 0;
+  if(t<S[2].s) return lerp(0,20,stT(1));
+  if(t<S[4].s) return 20;
+  return lerp(20,8,stT(4));
+}
+function getFill(){
+  if(t<S[0].s) return 0;
+  if(inS(0)) return lerp(0,0.70,eOut(stT(0)));
+  if(t<S[4].s) return 0.70;
+  return lerp(0.70,0,eOut(stT(4)));
+}
+
+// ══════════════════════════════════════════════
+//  FRONT VIEW DRAW
+// ══════════════════════════════════════════════
+function drawFront(){
+  xF.clearRect(0,0,FW,FH);
+  xF.fillStyle='#07090f';
+  xF.fillRect(0,0,FW,FH);
+
+  // subtle grid
+  xF.strokeStyle='rgba(15,30,60,0.7)'; xF.lineWidth=0.5;
+  for(let gx=0;gx<FW;gx+=25){ xF.beginPath();xF.moveTo(gx,0);xF.lineTo(gx,FH);xF.stroke(); }
+  for(let gy=0;gy<FH;gy+=25){ xF.beginPath();xF.moveTo(0,gy);xF.lineTo(FW,gy);xF.stroke(); }
+
+  drawFInsulation();
+  drawFHeatingPads();
+  drawFShell();
+  drawFProduct();
+  drawFAnchorFrontView();  // THE KEY FIX: correct front view of rotating anchor
+  drawFShaft();
+  drawFNozzles();
+  drawFMotor();
+  drawFParticles();
+  drawFLabels();
+}
+
+function drawFInsulation(){
+  const tmp = getTemp();
+  const glow = Math.min(1,tmp/500);
+  // Ceramic wool sides
+  xF.fillStyle=`rgba(70,45,5,0.85)`;
+  xF.fillRect(VL-26,VT,26,VB-VT);
+  xF.fillRect(VR,VT,26,VB-VT);
+  // wool lines
+  xF.strokeStyle='rgba(130,90,10,0.45)'; xF.lineWidth=1.5;
+  for(let sy=VT+4;sy<VB;sy+=7){
+    xF.beginPath();xF.moveTo(VL-26,sy);xF.lineTo(VL,sy);xF.stroke();
+    xF.beginPath();xF.moveTo(VR,sy);xF.lineTo(VR+26,sy);xF.stroke();
+  }
+  // heat glow
+  if(glow>0){
+    let gl=xF.createLinearGradient(VL-26,0,VL,0);
+    gl.addColorStop(0,'rgba(255,80,0,0)');
+    gl.addColorStop(1,`rgba(255,80,0,${glow*0.35})`);
+    xF.fillStyle=gl; xF.fillRect(VL-26,VT,26,VB-VT);
+    let gr=xF.createLinearGradient(VR,0,VR+26,0);
+    gr.addColorStop(0,`rgba(255,80,0,${glow*0.35})`);
+    gr.addColorStop(1,'rgba(255,80,0,0)');
+    xF.fillStyle=gr; xF.fillRect(VR,VT,26,VB-VT);
+  }
+}
+
+function drawFHeatingPads(){
+  const kw = getHeatKw();
+  if(kw<=0) return;
+  const f = kw/20;
+  const tmp = getTemp();
+
+  // 4 zones: upper-left, lower-left, upper-right, lower-right
+  const zones=[
+    {x:VL-13,y:VT+8, h:(VB-VT)*0.44},
+    {x:VL-13,y:VT+(VB-VT)*0.50, h:(VB-VT)*0.44},
+    {x:VR+1,  y:VT+8, h:(VB-VT)*0.44},
+    {x:VR+1,  y:VT+(VB-VT)*0.50, h:(VB-VT)*0.44},
+  ];
+  const w=12;
+
+  zones.forEach((z,i)=>{
+    const r=Math.floor(lerp(60,240,f));
+    const g=Math.floor(lerp(10,60,f));
+    xF.fillStyle=`rgba(${r},${g},0,0.9)`;
+    xF.fillRect(z.x,z.y,w,z.h);
+
+    // zigzag resistor symbol
+    xF.strokeStyle=`rgba(255,210,80,${f*0.85})`;
+    xF.lineWidth=1;
+    xF.beginPath();
+    let tog=0;
+    for(let zy=z.y+4;zy<z.y+z.h-4;zy+=7){
+      xF.lineTo(z.x+(tog?w-2:2),zy); tog=1-tog;
+    }
+    xF.stroke();
+
+    // pulse glow
+    const pulse=0.5+0.5*Math.sin(Date.now()/380+i*1.2);
+    const grd=xF.createRadialGradient(z.x+w/2,z.y+z.h/2,0,z.x+w/2,z.y+z.h/2,18);
+    grd.addColorStop(0,`rgba(255,80,0,${f*0.28*pulse})`);
+    grd.addColorStop(1,'rgba(255,80,0,0)');
+    xF.fillStyle=grd;
+    xF.fillRect(z.x-8,z.y,w+16,z.h);
+
+    // zone label
+    xF.fillStyle=`rgba(255,190,50,${f})`;
+    xF.font='bold 6px Courier New';
+    xF.textAlign='center';
+    xF.fillText('Z'+(i+1),z.x+w/2,z.y+z.h/2+2);
+    xF.textAlign='left';
+  });
+}
+
+function drawFShell(){
+  // Left SS wall
+  xF.fillStyle='#0e1e42';
+  xF.fillRect(VL,VT,10,VB-VT);
+  xF.fillRect(VR-10,VT,10,VB-VT);
+  // SS hatch
+  xF.strokeStyle='rgba(60,110,220,0.45)'; xF.lineWidth=1;
+  for(let hy=VT;hy<VB;hy+=5){
+    xF.beginPath();xF.moveTo(VL,hy);xF.lineTo(VL+10,hy+5);xF.stroke();
+    xF.beginPath();xF.moveTo(VR-10,hy);xF.lineTo(VR,hy+5);xF.stroke();
+  }
+
+  // Top elliptical head
+  xF.beginPath();
+  xF.ellipse(VCX,VT,VW/2,36,0,Math.PI,0);
+  xF.fillStyle='#0e1e42'; xF.fill();
+  xF.strokeStyle='#2255bb'; xF.lineWidth=2; xF.stroke();
+
+  // Bottom dish
+  xF.beginPath();
+  xF.moveTo(VL,VB);
+  xF.bezierCurveTo(VL,VB+70, VR,VB+70, VR,VB);
+  xF.fillStyle='#0e1e42'; xF.fill();
+  xF.strokeStyle='#2255bb'; xF.lineWidth=2; xF.stroke();
+
+  // Outer border
+  xF.strokeStyle='rgba(80,140,255,0.7)'; xF.lineWidth=2;
+  xF.strokeRect(VL,VT,VW,VB-VT);
+
+  // Top flange bolts
+  xF.fillStyle='#3a5a8a';
+  for(let bx=VCX-80;bx<=VCX+80;bx+=22){
+    xF.beginPath();xF.arc(bx,VT-5,3,0,Math.PI*2);xF.fill();
+  }
+  xF.strokeStyle='#3a5a8a'; xF.lineWidth=2;
+  xF.beginPath();xF.moveTo(VL-5,VT);xF.lineTo(VR+5,VT);xF.stroke();
+}
+
+function drawFProduct(){
+  const fl = getFill();
+  if(fl<=0) return;
+  const fillH = (VB-VT-8)*fl;
+  const fillY = VB - fillH;
+  const tmp = getTemp();
+  const moist = getMoist();
+
+  xF.save();
+  xF.beginPath();
+  xF.rect(INNER_L, VT, VR-VL-20, VB-VT);
+  xF.clip();
+
+  // gradient colour based on temp/moisture
+  let c1,c2;
+  if(moist>18){ c1='rgba(110,70,15,0.92)'; c2='rgba(90,55,10,0.95)'; }
+  else if(tmp<200){ c1='rgba(185,145,45,0.9)'; c2='rgba(160,120,35,0.93)'; }
+  else if(tmp<400){ c1='rgba(210,170,60,0.9)'; c2='rgba(185,145,45,0.93)'; }
+  else { c1='rgba(230,200,85,0.95)'; c2='rgba(205,175,65,0.95)'; }
+
+  const grd=xF.createLinearGradient(0,fillY,0,VB);
+  grd.addColorStop(0,c1); grd.addColorStop(1,c2);
+  xF.fillStyle=grd;
+  xF.fillRect(INNER_L, fillY, VR-VL-20, fillH);
+
+  // Surface shimmer
+  if(fl>0.05){
+    const ph=Date.now()/1400;
+    xF.beginPath();
+    xF.moveTo(INNER_L,fillY);
+    for(let wx=INNER_L;wx<=INNER_R;wx+=4){
+      xF.lineTo(wx, fillY+Math.sin((wx/18)+ph)*1.8);
+    }
+    xF.lineTo(INNER_R,fillY);
+    xF.closePath();
+    xF.fillStyle='rgba(255,230,100,0.12)';
+    xF.fill();
+  }
+
+  // Texture dots
+  xF.fillStyle='rgba(0,0,0,0.07)';
+  for(let py=fillY+10;py<VB-8;py+=11){
+    for(let px=INNER_L+8;px<INNER_R-8;px+=13){
+      xF.beginPath();xF.arc(px,py,1.5,0,Math.PI*2);xF.fill();
+    }
+  }
+  xF.restore();
+}
+
+// ══════════════════════════════════════════════
+//  ANCHOR — CORRECT FRONT VIEW
+//  In front section view, anchor appears as:
+//  - Central vertical shaft
+//  - Two horizontal arms at fixed height (they appear static in section)
+//  - Two vertical legs running down near the wall
+//  - Bottom horizontal bar near dish
+//  The ROTATION is shown by the sweep trail and
+//  by the top-view canvas. The front view shows
+//  the anchor structure correctly — it does NOT
+//  move up/down, it rotates in the horizontal plane.
+// ══════════════════════════════════════════════
+function drawFAnchorFrontView(){
+  const rpm = getRpm();
+  const fl  = getFill();
+  const fillY = VB - (VB-VT-8)*fl;
+
+  // arm height positions (fixed — anchor has 3 levels)
+  const armY1 = lerp(fillY+10, VT+80, 0.2);  // upper arm level
+  const armY2 = lerp(fillY+10, VT+80, 0.5);  // middle
+  const armY3 = VB - 25;                       // bottom bar
+
+  const wallGap = 8; // gap between arm tip and inner wall
+
+  // ── Shadow / sweep trail showing rotation in front view ──
+  // We draw a semi-transparent "motion blur" showing circular sweep
+  if(rpm>0){
+    const alpha = Math.min(0.5, rpm/20)*0.4;
+    // Show swept volume as light shading near walls
+    xF.save();
+    xF.globalAlpha = alpha;
+    // Left sweep arc (near left wall)
+    xF.fillStyle='rgba(180,190,210,0.3)';
+    xF.fillRect(INNER_L, armY1-4, 14, armY3-armY1+8);
+    // Right sweep arc (near right wall)
+    xF.fillRect(INNER_R-14, armY1-4, 14, armY3-armY1+8);
+    xF.restore();
+  }
+
+  // ── Draw the anchor structure (section view) ──
+  xF.save();
+
+  // The anchor seen in section: we see it at current rotation angle.
+  // At angle 0 → arms point left-right (fully visible)
+  // At angle 90 → arms point toward/away from us (appear as dots)
+  // We animate the arm OPACITY & WIDTH to simulate 3D rotation
+
+  const a = shaftAngle % (Math.PI*2);
+  const cosA = Math.cos(a);      // -1 to 1
+  const armVis = Math.abs(cosA); // how much arm is visible in cross-section
+
+  // ── Vertical legs (always visible regardless of angle — they are vertical) ──
+  xF.fillStyle='rgba(170,185,210,0.88)';
+  xF.strokeStyle='#4466aa'; xF.lineWidth=1.2;
+  // Left leg
+  const leftX  = INNER_L + wallGap;
+  const rightX = INNER_R - wallGap - 12;
+
+  // Left vertical leg
+  xF.fillRect(leftX, armY1, 12, armY3-armY1);
+  xF.strokeRect(leftX, armY1, 12, armY3-armY1);
+  // Right vertical leg
+  xF.fillRect(rightX, armY1, 12, armY3-armY1);
+  xF.strokeRect(rightX, armY1, 12, armY3-armY1);
+
+  // ── Horizontal arms — width shrinks as arm rotates toward viewer ──
+  const armW = Math.max(4,(rightX - (leftX+12)) * armVis);
+  const armStartX = VCX - armW/2;
+
+  // Upper horizontal arm
+  xF.fillStyle=`rgba(170,185,210,${0.5+armVis*0.45})`;
+  xF.fillRect(armStartX, armY1, armW, 12);
+  xF.strokeStyle=`rgba(70,100,170,${0.5+armVis*0.45})`;
+  xF.strokeRect(armStartX, armY1, armW, 12);
+
+  // Middle cross tie
+  const midW = Math.max(3, armW*0.8);
+  xF.fillStyle=`rgba(150,165,190,${0.4+armVis*0.4})`;
+  xF.fillRect(VCX-midW/2, armY2, midW, 10);
+  xF.strokeRect(VCX-midW/2, armY2, midW, 10);
+
+  // Bottom bar
+  xF.fillStyle=`rgba(170,185,210,${0.5+armVis*0.45})`;
+  xF.fillRect(armStartX, armY3, armW, 12);
+  xF.strokeRect(armStartX, armY3, armW, 12);
+
+  // ── PTFE scrapers on legs (always visible) ──
+  xF.fillStyle='rgba(190,200,255,0.85)';
+  xF.strokeStyle='#3344cc'; xF.lineWidth=1;
+  // Left scrapers (3)
+  [[armY1+15],[armY2+15],[armY3-5]].forEach(([sy])=>{
+    xF.fillRect(leftX-7, sy, 8, 18);
+    xF.strokeRect(leftX-7, sy, 8, 18);
+  });
+  // Right scrapers (3)
+  [[armY1+15],[armY2+15],[armY3-5]].forEach(([sy])=>{
+    xF.fillRect(rightX+12, sy, 8, 18);
+    xF.strokeRect(rightX+12, sy, 8, 18);
+  });
+
+  xF.restore();
+
+  // ── Rotation direction arrow on arm (shows it sweeps horizontally) ──
+  if(rpm>0 && armVis>0.3){
+    xF.save();
+    xF.globalAlpha=0.7;
+    xF.strokeStyle='#00ccff'; xF.lineWidth=1.5;
+    xF.beginPath();
+    xF.arc(VCX, armY1+6, 18, -Math.PI*0.7, Math.PI*0.7);
+    xF.stroke();
+    // arrowhead
+    const aTip = Math.PI*0.7;
+    const ax=VCX+18*Math.cos(aTip), ay=armY1+6+18*Math.sin(aTip);
+    xF.beginPath();
+    xF.moveTo(ax,ay);
+    xF.lineTo(ax-8,ay-4);
+    xF.lineTo(ax-4,ay+6);
+    xF.closePath();
+    xF.fillStyle='#00ccff'; xF.fill();
+    xF.restore();
+  }
+}
+
+function drawFShaft(){
+  // Central shaft — always vertical, full height
+  const tmp=getTemp();
+  xF.fillStyle='rgba(185,195,215,0.85)';
+  xF.fillRect(VCX-5, VT-55, 10, VB-VT+68);
+  xF.strokeStyle='rgba(90,120,180,0.6)'; xF.lineWidth=1;
+  xF.strokeRect(VCX-5, VT-55, 10, VB-VT+68);
+  // highlight
+  xF.fillStyle='rgba(240,245,255,0.3)';
+  xF.fillRect(VCX-4, VT-55, 3, VB-VT+68);
+
+  // Stuffing box / graphite seal
+  xF.fillStyle='#4a5060';
+  xF.strokeStyle='#6a7888'; xF.lineWidth=1.5;
+  xF.fillRect(VCX-16, VT+2, 32, 22); xF.strokeRect(VCX-16,VT+2,32,22);
+  xF.fillStyle='#aabbcc'; xF.font='bold 6px Courier New'; xF.textAlign='center';
+  xF.fillText('GRAPHITE',VCX,VT+10);
+  xF.fillText('SEAL',VCX,VT+20);
+  xF.textAlign='left';
+}
+
+function drawFNozzles(){
+  xF.fillStyle='#1a3060';
+  xF.strokeStyle='#4470bb'; xF.lineWidth=1.5;
+
+  // N1: Feed (top, left of centre)
+  xF.fillRect(VCX-30,VT-48,28,26); xF.strokeRect(VCX-30,VT-48,28,26);
+  // Screw feeder body
+  xF.fillStyle='#223355';
+  xF.beginPath();
+  xF.ellipse(VCX-16,VT-52,20,10,0,0,Math.PI*2);
+  xF.fill(); xF.stroke();
+
+  // N2: Vent (top, right)
+  xF.fillStyle='#1a3060';
+  xF.fillRect(VCX+10,VT-48,28,26); xF.strokeRect(VCX+10,VT-48,28,26);
+
+  // N4: Side sampling
+  xF.fillRect(VR,VT+200,32,18); xF.strokeRect(VR,VT+200,32,18);
+
+  // N8: Safety relief
+  xF.fillStyle='#5a1010';
+  xF.fillRect(VL-42,VT+150,14,28); xF.strokeRect(VL-42,VT+150,14,28);
+
+  // Discharge nozzle
+  xF.fillStyle='#1a3060';
+  xF.fillRect(VCX-12,VB+60,24,32); xF.strokeRect(VCX-12,VB+60,24,32);
+  // HT valve
+  xF.fillStyle='#1a2840';
+  xF.fillRect(VCX-18,VB+90,36,
